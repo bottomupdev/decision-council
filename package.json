@@ -1,0 +1,30 @@
+{
+  "name": "decision-council",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local web application for two-model decision reviews.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bottomupdev/decision-council.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bottomupdev/decision-council/issues"
+  },
+  "homepage": "https://github.com/bottomupdev/decision-council#readme",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test",
+    "test:ui": "node scripts/ui-smoke.mjs"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Decision Council</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><h1>Decision Council</h1></div>
+      <div class="toolbar">
+        <div id="execution-mode" class="mode-selector" role="group" aria-label="실행 모드" hidden>
+          <button type="button" class="mode-option" data-mode="demo" aria-pressed="true">
+            <span class="mode-check" aria-hidden="true"></span>모의 실행
+          </button>
+          <button type="button" class="mode-option" data-mode="live" aria-pressed="false">
+            <span class="mode-check" aria-hidden="true"></span>실제 API 실행
+          </button>
+        </div>
+        <button id="open-settings" class="icon-button secondary" type="button" aria-label="설정" title="설정" aria-haspopup="dialog" hidden>
+          <span class="gear-icon" aria-hidden="true">⚙︎</span>
+        </button>
+        <button id="open-help" class="icon-button secondary" type="button" aria-label="도움말" title="도움말" aria-haspopup="dialog" hidden>
+          <span class="help-icon" aria-hidden="true">?</span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main class="page">
+    <p id="mode-feedback" class="notice" role="status"></p>
+    <form id="sign-in" class="panel sign-in">
+      <h2>로컬 앱에 연결</h2>
+      <label for="code">로컬 접속 코드</label>
+      <p class="hint">앱을 실행한 터미널에 표시된 일회성 코드를 입력하세요.</p>
+      <div class="field">
+        <input id="code" name="code" type="password" autocomplete="off" required>
+        <button>연결</button>
+      </div>
+      <p id="error" class="notice error" role="alert"></p>
+    </form>
+
+    <dialog id="settings" class="app-dialog" aria-labelledby="settings-title">
+      <div class="section-heading dialog-heading">
+        <h2 id="settings-title">설정</h2>
+        <form method="dialog"><button class="text-button">닫기</button></form>
+      </div>
+      <label class="check-row"><input id="auto-save" type="checkbox"> 대기 중이거나 끝난 검토를 이 기기에 자동 저장</label>
+      <p id="save-path" class="hint"></p>
+      <details id="budget-settings" class="disclosure" open>
+        <summary>API 전체 예산</summary>
+        <p id="budget-setup-note" class="hint disclosure-body">모델 API 키를 연결하면 예산 한도를 설정할 수 있습니다.</p>
+        <div id="api-budgets" class="fields disclosure-body" hidden>
+          <p id="budget-limit-help" class="hint">한도를 비워두면 사용액만 집계합니다. 지출을 막으려면 0을 입력하세요.</p>
+          <ul id="budget-status" class="budget-list"></ul>
+          <form id="budget-form" class="fields">
+            <label for="budget-openai">OpenAI 한도 · USD</label>
+            <input id="budget-openai" name="openai" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder="한도 없음" aria-describedby="budget-limit-help">
+            <label for="budget-claude">Anthropic 한도 · USD</label>
+            <input id="budget-claude" name="claude" type="number" inputmode="decimal" min="0" max="100000" step="0.01" placeholder="한도 없음" aria-describedby="budget-limit-help">
+            <div class="field">
+              <button>예산 한도 저장</button>
+              <button type="button" class="text-button" id="reset-budget" aria-controls="reset-confirm" aria-expanded="false">사용액 초기화</button>
+            </div>
+          </form>
+          <div id="reset-confirm" class="notice" hidden>
+            <p>한도는 유지하고 이 앱의 누적 사용액을 0부터 다시 집계합니다.</p>
+            <div class="field"><button type="button" id="confirm-reset">초기화 확인</button><button type="button" class="text-button" id="cancel-reset">취소</button></div>
+          </div>
+          <p id="budget-message" class="notice" role="status"></p>
+        </div>
+      </details>
+      <details id="connection-settings" class="disclosure">
+      <summary>API 키 및 GitHub 저장소</summary>
+      <div class="settings-connections fields disclosure-body">
+      <p class="notice" id="mode-status" role="status"></p>
+      <p id="settings-storage" class="hint"></p>
+      <form id="model-settings">
+        <fieldset class="fields">
+          <legend>모델 API 키</legend>
+          <label for="openai-key">OpenAI API 키</label>
+          <input id="openai-key" name="openai" type="password" autocomplete="off" maxlength="512">
+          <div class="field"><span id="openai-key-status" class="hint"></span><button type="button" class="text-button" data-clear-model="openai" hidden>저장한 OpenAI 키 삭제</button></div>
+          <label for="claude-key">Anthropic API 키</label>
+          <input id="claude-key" name="claude" type="password" autocomplete="off" maxlength="512">
+          <div class="field"><span id="claude-key-status" class="hint"></span><button type="button" class="text-button" data-clear-model="claude" hidden>저장한 Anthropic 키 삭제</button></div>
+          <button>입력한 키 저장</button>
+        </fieldset>
+      </form>
+      <form id="repository-settings">
+        <fieldset class="fields">
+          <legend>GitHub 저장소</legend>
+          <ul id="connected-repositories" class="repository-list"></ul>
+          <label for="connection-repo">저장소 주소 또는 owner/repo</label>
+          <input id="connection-repo" name="repository" required maxlength="220" placeholder="owner/repository">
+          <label for="connection-pat">GitHub fine-grained PAT</label>
+          <input id="connection-pat" name="token" type="password" autocomplete="off" required maxlength="255" aria-describedby="connection-help">
+          <p class="hint" id="connection-help">Contents 읽기 권한을 준 토큰으로 저장소를 최대 20개 연결할 수 있습니다. 안건마다 하나를 선택할 수 있습니다. 같은 저장소를 다시 연결하면 토큰을 교체합니다.</p>
+          <button>저장소 연결</button>
+        </fieldset>
+      </form>
+      <p id="settings-status" class="notice" role="status"></p>
+      <p id="settings-error" class="notice error" role="alert"></p>
+      </div>
+      </details>
+      <details id="ledger-settings" class="disclosure">
+      <summary>GitHub 기록(Ledger)</summary>
+      <div class="fields disclosure-body">
+      <p class="hint">검토 기록을 GitHub 이슈로 남길 저장소를 하나 연결합니다. 연결한 뒤 실제 API 실행의 검토 옵션에서 검토마다 기록 여부와 범위를 고를 수 있습니다.</p>
+      <ul id="ledger-connection" class="repository-list"></ul>
+      <form id="ledger-form">
+        <fieldset class="fields">
+          <legend id="ledger-form-title">Ledger 저장소 연결</legend>
+          <label for="ledger-connection-repo">저장소 주소 또는 owner/repo</label>
+          <input id="ledger-connection-repo" name="repository" required maxlength="220" placeholder="owner/repository">
+          <label for="ledger-connection-pat">GitHub fine-grained PAT</label>
+          <input id="ledger-connection-pat" name="token" type="password" autocomplete="off" required maxlength="255" aria-describedby="ledger-connection-help ledger-verify-help">
+          <p class="hint" id="ledger-connection-help">이 저장소만 선택하고 <strong>Issues: Read and write</strong> 권한을 준 토큰을 만드세요. 기본으로 붙는 Metadata: Read 외에는 권한이 필요 없습니다. 기록 전용 비공개 저장소와 만료일이 있는 토큰을 권장합니다.</p>
+          <p class="hint" id="ledger-verify-help">저장할 때 토큰 형식, 저장소와 이슈를 읽을 수 있는지, 공개 범위를 확인합니다. 쓰기 권한은 실제로 써 봐야 알 수 있어 지금 확인하지 않습니다. 기록을 켠 검토는 첫 유료 호출 전에 이슈를 만들고 다시 읽어 쓰기 권한을 확인합니다.</p>
+          <p class="hint">‘원문과 보고서 포함’ 기록은 비공개 저장소에만 씁니다. 공개 저장소에는 ‘실행 정보만’ 기록할 수 있고, 그 기록은 누구나 볼 수 있습니다.</p>
+          <button id="save-ledger">Ledger 연결</button>
+        </fieldset>
+      </form>
+      <p id="ledger-settings-status" class="notice" role="status"></p>
+      <p id="ledger-settings-error" class="notice error" role="alert"></p>
+      </div>
+      </details>
+    </dialog>
+
+    <div id="workspace" class="work-column" hidden>
+        <ol class="workflow" aria-label="검토 단계">
+          <li data-step="draft" aria-current="step">안건 작성</li>
+          <li data-step="approve">안건 확인</li>
+          <li data-step="review">검토 및 보고서</li>
+        </ol>
+
+        <section class="panel" aria-labelledby="compose-title">
+          <div class="section-heading">
+            <h2 id="compose-title">새 검토</h2>
+            <button type="button" class="text-button" id="input-mode" aria-controls="structured-fields" aria-expanded="false">정해진 형식으로 직접 입력</button>
+          </div>
+          <form id="council-form">
+            <div id="narrative-fields" class="fields">
+              <label for="narrative">어떤 결정을 할까요?</label>
+              <textarea id="narrative" name="narrative" rows="6" maxlength="30000" required aria-describedby="narrative-help"
+                placeholder="팀의 의사결정 기록을 Markdown과 JSON 중 어디에 저장할지 고민 중이에요. GitHub에서 쉽게 읽고 고칠 수 있는 게 중요해요."></textarea>
+              <p id="narrative-help" class="hint">결정할 일과 판단 기준을 적으세요. 공개 HTTPS 링크, 연결한 GitHub 저장소 주소, 코드나 문서 발췌를 넣을 수 있습니다. 독립적인 판단을 위해 이전 AI의 권고 대신 원자료를 넣으세요.</p>
+            </div>
+
+            <fieldset id="structured-fields" class="fields bare" hidden disabled>
+              <legend>안건 직접 입력</legend>
+              <label for="title">제목</label>
+              <input id="title" name="title" required maxlength="180">
+              <label for="question">결정할 질문</label>
+              <textarea id="question" name="question" rows="3" required maxlength="12000"></textarea>
+              <label for="criteria">판단 기준</label>
+              <textarea id="criteria" name="criteria" rows="2" maxlength="8000"></textarea>
+              <label for="scope">검토 범위 · 선택</label><textarea name="scope" id="scope" maxlength="2000" rows="2"></textarea>
+              <label for="settled_decisions">이미 정한 사항 · 선택</label><textarea name="settled_decisions" id="settled_decisions" maxlength="2000" rows="2"></textarea>
+              <label for="constraints">제약 · 선택</label><textarea name="constraints" id="constraints" maxlength="2000" rows="2"></textarea>
+              <label for="evidence_scope">근거 범위 · 선택</label><textarea name="evidence_scope" id="evidence_scope" maxlength="2000" rows="2"></textarea>
+              <label for="options">선택지 · 한 줄에 하나씩</label>
+              <textarea id="options" name="options" rows="3"></textarea>
+              <label for="materials">공통 자료</label>
+              <textarea id="materials" name="materials" rows="3" maxlength="30000" aria-describedby="materials-help"></textarea>
+              <p id="materials-help" class="hint">공개 링크, 연결한 저장소 주소, 로컬 파일 발췌를 넣으세요. 이전 AI의 권고보다 원자료를 사용하면 독립적인 판단에 도움이 됩니다.</p>
+            </fieldset>
+
+            <div id="repository-choice" class="fields" hidden>
+              <label for="agenda-repository">안건에 참고할 GitHub 저장소</label>
+              <select id="agenda-repository" aria-describedby="repository-choice-help"></select>
+              <p class="hint" id="repository-choice-help"></p>
+            </div>
+            <fieldset id="material-links" class="fields settings-group" hidden aria-describedby="material-links-note">
+              <legend>공통 자료로 읽을 링크</legend>
+              <p id="material-links-note" class="hint">앱이 안건 확인 화면을 준비할 때 선택한 페이지를 읽고 두 모델에 공통 자료로 제공합니다.</p>
+              <div id="material-link-choices" class="link-choices"></div>
+              <p id="material-link-status" class="hint" role="status"></p>
+            </fieldset>
+            <fieldset id="review-options" class="fields compose-options">
+              <legend>모델 및 검토 옵션</legend>
+              <div class="model-selects">
+                <div id="formatter-fields" class="fields" hidden>
+                  <label for="formatter">안건 정리자</label>
+                  <select id="formatter" name="formatter" disabled></select>
+                </div>
+                <div class="fields">
+                  <label for="narrator">보고서 작성자</label>
+                  <select id="narrator" name="narrator"></select>
+                </div>
+                <div class="fields">
+                  <label for="reviewer1">검토자 1</label>
+                  <select id="reviewer1" name="reviewer1"></select>
+                </div>
+                <div class="fields">
+                  <label for="reviewer2">검토자 2</label>
+                  <select id="reviewer2" name="reviewer2"></select>
+                </div>
+              </div>
+              <p id="same-model-note" class="notice" role="status" hidden>두 검토자가 같은 모델을 사용합니다. 별도로 검토하지만 비슷한 판단이나 오류가 반복될 수 있습니다.</p>
+              <div id="research-fields" hidden>
+                <label class="check-row"><input type="checkbox" name="research" aria-describedby="research-help" disabled> 각 모델의 독립 웹 조사 허용</label>
+                <p id="research-help" class="hint">두 검토자가 승인된 내용을 각자 검색하고, 찾은 근거를 자기 초안에 활용합니다. 웹에 보낼 내용은 안건 확인에서 승인합니다.</p>
+              </div>
+              <div id="web-domain-options" class="fields" hidden>
+                <div class="model-selects">
+                  <div class="fields">
+                    <label for="allowed-domains">허용 도메인</label>
+                    <textarea id="allowed-domains" name="allowed_domains" rows="2" aria-describedby="web-domains-help" placeholder="example.org" disabled></textarea>
+                  </div>
+                  <div class="fields">
+                    <label for="blocked-domains">차단 도메인</label>
+                    <textarea id="blocked-domains" name="blocked_domains" rows="2" aria-describedby="web-domains-help" placeholder="ads.example.org" disabled></textarea>
+                  </div>
+                </div>
+                <p id="web-domains-help" class="hint">각 목록에 도메인을 한 줄에 하나씩 최대 20개까지 넣을 수 있습니다. 두 목록을 쓰면 허용 범위에서 차단 도메인을 제외합니다.</p>
+              </div>
+              <label for="max-rounds">최대 교차 검토 라운드</label>
+              <select id="max-rounds" name="maxRounds"><option>1</option><option>2</option><option selected>3</option></select>
+              <p id="round-estimate" class="hint" aria-live="polite"></p>
+              <p class="hint">첫 라운드 후에는 남은 쟁점을 확인할 구체적인 방법이 있을 때만 이어갑니다.</p>
+              <div id="ledger-fields" class="fields" hidden>
+                <label class="check-row"><input type="checkbox" name="ledgerEnabled" disabled> 이 검토를 Ledger에 기록</label>
+                <fieldset id="ledger-options" class="fields bare" hidden disabled>
+                  <legend>GitHub 기록</legend>
+                  <p class="hint">안건을 준비할 때 GitHub 이슈를 열고, 검토 단계마다 선택한 범위의 기록을 저장합니다.</p>
+                  <label for="repo">기록할 저장소</label><input name="ledgerRepo" id="repo" readonly aria-describedby="ledger-repo-help">
+                  <p class="hint" id="ledger-repo-help">설정의 GitHub 기록(Ledger)에서 연결한 저장소입니다.</p>
+                  <label for="ledger-mode">기록 모드</label>
+                  <select name="ledgerMode" id="ledger-mode"><option value="metadata_only">실행 정보만</option><option value="full">원문과 보고서 포함</option></select>
+                  <p id="ledger-public-warning" class="notice" hidden>이 Ledger 저장소는 비공개가 아닙니다. 기록한 실행 정보는 저장소를 볼 수 있는 누구에게나 공개되며, ‘원문과 보고서 포함’은 고를 수 없습니다.</p>
+                </fieldset>
+              </div>
+            </fieldset>
+            <div class="field">
+              <button id="prepare" aria-describedby="format-cost">안건 정리</button>
+              <span id="prepare-status" class="hint" role="status"></span>
+            </div>
+            <p id="format-cost" class="hint"></p>
+            <p id="run-error" class="notice error" role="alert"></p>
+          </form>
+        </section>
+
+        <section id="preview" class="panel" aria-labelledby="preview-heading" hidden>
+          <div class="section-heading">
+            <h2 id="preview-heading" tabindex="-1">안건 확인</h2>
+            <button type="button" class="text-button" id="edit-brief">안건 수정</button>
+          </div>
+          <h3 id="preview-title"></h3>
+          <p id="preview-summary" class="hint"></p>
+          <p id="preview-same-model" class="notice" hidden>두 검토자가 같은 모델을 사용합니다.</p>
+          <dl id="preview-brief" class="brief-grid"></dl>
+          <p id="preview-cost" class="notice"></p>
+          <fieldset id="repository-review" class="fields" hidden>
+            <legend>검토에 보낼 저장소 자료</legend>
+            <p id="repository-review-context" class="hint"></p>
+            <p id="repository-assessment" class="hint"></p>
+            <ul id="repository-open-questions" class="source-list" hidden></ul>
+            <div id="repository-review-files" class="fields"></div>
+            <button type="button" class="secondary" id="assess-files">선택한 자료로 근거 확인</button>
+          </fieldset>
+          <details id="preview-sources" class="disclosure" hidden>
+            <summary>공통 자료와 출처</summary>
+            <ul id="preview-materials" class="source-list"></ul>
+          </details>
+          <form id="web-approval" hidden autocomplete="off">
+            <fieldset class="fields settings-group">
+              <legend>웹에 공유할 내용</legend>
+              <p class="hint">선택한 두 검토자가 각자 내장 검색을 사용합니다.</p>
+              <div id="web-domain-scope" class="fields" hidden></div>
+              <label class="check-row"><input type="radio" name="scope" value="question" checked> 공개 질문만 보내기</label>
+              <div id="web-question-fields" class="fields">
+                <label for="public-question">웹 조사에 보낼 질문</label>
+                <textarea id="public-question" name="question" rows="3" maxlength="4000" aria-describedby="web-question-help" required></textarea>
+                <p id="web-question-help" class="hint">회사명, 고객 정보, 내부 코드 등 공개하기 어려운 내용을 빼고 입력하세요.</p>
+              </div>
+              <label class="check-row"><input type="radio" name="scope" value="agenda" aria-describedby="web-agenda-note"> 안건과 자료를 웹 검색에 사용하기</label>
+              <p id="web-agenda-note" class="hint"></p>
+              <div id="web-share-details" class="fields" hidden>
+                <dl id="web-share-brief" class="brief-grid"></dl>
+                <ul id="web-share-sources" class="source-list" aria-label="웹 조사에 보낼 자료 발췌" hidden></ul>
+              </div>
+            </fieldset>
+          </form>
+          <p id="preview-error" class="notice error" role="alert"></p>
+          <div id="start-actions" class="field">
+            <button id="start-web" type="submit" form="web-approval" hidden>이번 검토에 승인하고 시작</button>
+            <button id="start" type="button">이 내용으로 시작</button>
+          </div>
+        </section>
+
+        <section id="progress" class="panel" aria-labelledby="progress-title" hidden>
+          <div class="section-heading">
+            <h2 id="progress-title" tabindex="-1">검토 진행</h2>
+            <span id="request-count" class="hint"></span>
+          </div>
+          <p id="run-read-status" class="hint" role="status"></p>
+          <button id="retry-run-status" type="button" class="secondary" hidden>상태 다시 조회</button>
+          <p id="progress-error" class="notice error" role="alert"></p>
+          <div id="run-details" hidden>
+            <p id="run-status" class="notice" role="status"></p>
+            <p id="run-mode-note" class="hint" hidden>모의 실행 결과입니다. 앱 내 예시 응답으로 검토와 보고서를 보여줍니다.</p>
+            <ul id="participant-status" class="participant-list"></ul>
+            <section class="report-positions" hidden aria-labelledby="research-heading">
+              <h3 id="research-heading">독립 웹 조사 종료 사유</h3>
+              <ul id="research-status" class="source-list"></ul>
+            </section>
+            <div id="owner-questions" class="fields"></div>
+            <div id="actions" class="field"></div>
+            <div id="report-text" class="report-content"></div>
+            <div id="run-claim-table" hidden>
+              <h3>주장과 근거</h3>
+              <div class="table-wrap claim-table" tabindex="0" role="region" aria-label="주장과 근거 표">
+                <table><thead><tr><th scope="col">발의</th><th scope="col">분류</th><th scope="col">주장</th><th scope="col">근거</th><th scope="col">자료 ID</th><th scope="col">근거 공백 해소</th></tr></thead>
+                  <tbody id="run-claims"></tbody></table>
+              </div>
+              <ul id="run-claim-cards" class="claim-cards" role="list" aria-label="주장과 근거"></ul>
+            </div>
+            <div id="run-sources" hidden>
+              <h3>검토 자료</h3>
+              <ul id="run-evidence" class="source-list"></ul>
+            </div>
+            <div id="exports" class="field exports" hidden>
+              <a id="download-md" class="secondary button-link" download>Markdown 다운로드</a>
+              <a id="download-json" class="secondary button-link" download>JSON 다운로드</a>
+            </div>
+            <details class="disclosure">
+              <summary>실행 상세</summary>
+              <div class="disclosure-body"><p id="run-usage" class="hint"></p><p id="record-state" class="hint"></p></div>
+            </details>
+          </div>
+        </section>
+      </div>
+
+    <dialog id="help" class="app-dialog" aria-labelledby="help-title">
+      <div class="section-heading dialog-heading">
+        <h2 id="help-title">도움말</h2>
+        <form method="dialog"><button class="text-button">닫기</button></form>
+      </div>
+      <p class="notice">모의 실행은 비용 없이 체험할 수 있습니다. 실제 모델을 쓰려면 설정에서 OpenAI·Anthropic 키를 저장하고 상단의 <strong>실제 API 실행</strong>을 선택한 뒤 전체 예산을 설정하세요.</p>
+      <p id="help-status" class="hint" role="status"></p>
+      <div id="help-guide" class="guide" hidden>
+        <h3 id="guide-title">예제로 따라 하기</h3>
+        <ol class="guide-steps" aria-labelledby="guide-title">
+          <li>
+            <h4>안건 작성</h4>
+            <p>같은 안건을 두 방식 중 편한 쪽으로 작성합니다.</p>
+            <p>입력란 아래에서 이번 안건의 모델과 웹 조사 여부를 선택할 수 있습니다.</p>
+            <details class="disclosure nested" open>
+              <summary>서술형으로 입력</summary>
+              <p>아래처럼 배경과 판단 기준을 자연스럽게 적고 <strong>안건 정리</strong>를 누릅니다.</p>
+              <blockquote id="guide-narrative"></blockquote>
+            </details>
+            <details class="disclosure nested">
+              <summary>정해진 형식으로 직접 입력</summary>
+              <p>제목·질문·기준·선택지·자료를 각각 입력하고 <strong>실행 내용 확인</strong>을 누릅니다.</p>
+              <dl id="guide-direct" class="brief-grid"></dl>
+            </details>
+          </li>
+          <li>
+            <h4>안건 확인</h4>
+            <p>질문, 판단 기준, 두 선택지와 공통 자료가 의도대로 들어갔는지 확인합니다. 실제 API 모드라면 예상 비용도 이 화면에서 볼 수 있습니다.</p>
+            <p id="guide-check" class="guide-example"></p>
+            <p>내용을 고치려면 <strong>안건 수정</strong>을 누릅니다. 독립 웹 조사를 켠 경우 이번 검토에 보낼 내용을 확인하고 승인하거나 <strong>공통 자료로 검토 시작</strong>을 누릅니다.</p>
+          </li>
+          <li>
+            <h4>검토 및 보고서</h4>
+            <p>두 검토자가 독립 초안과 교차 검토를 작성합니다. 보고서에는 선택지와 조건의 확인 결과, 주장과 근거, 단계별 실행 계획과 통과 기준이 나옵니다. 확인이 필요한 조건은 <strong>확인 대기</strong>로 표시됩니다. 보고서는 Markdown이나 JSON으로 내려받을 수 있습니다.</p>
+            <section id="sample" class="guide-report" aria-labelledby="sample-heading">
+              <div class="section-heading">
+                <h4 id="sample-heading">예제 보고서</h4>
+                <a class="text-button" href="/api/sample/report.md" download>예제 Markdown 다운로드</a>
+              </div>
+              <p id="summary"></p>
+              <p class="hint">결과 <strong id="outcome"></strong></p>
+              <div id="sample-plan"></div>
+              <div class="table-wrap claim-table" tabindex="0" role="region" aria-label="예제 주장과 근거 표">
+                <table>
+                  <thead><tr><th scope="col">발의</th><th scope="col">주장</th><th scope="col">근거</th></tr></thead>
+                  <tbody id="claims"></tbody>
+                </table>
+              </div>
+              <ul id="sample-claim-cards" class="claim-cards" role="list" aria-label="예제 주장과 근거"></ul>
+              <dl id="confirmations" class="brief-grid"></dl>
+            </section>
+          </li>
+        </ol>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>

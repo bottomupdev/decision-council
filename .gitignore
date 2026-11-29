@@ -1,0 +1,9 @@
+node_modules/
+.env*
+coverage/
+logs/
+*.log
+*.dpapi
+*.sqlite
+*.sqlite-*
+*.bundle
